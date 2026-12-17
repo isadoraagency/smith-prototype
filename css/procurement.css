@@ -35,6 +35,7 @@
   backface-visibility: hidden; will-change: transform, opacity;
 }
 .sv-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sv-card picture { display: block; width: 100%; height: 100%; }   /* phones swap in the Figma mobile photo */
 .sv-card__shade { position: absolute; inset: 0; background: var(--overlay, rgba(25, 33, 52, .5)); }
 
 .sv-statement {
@@ -58,8 +59,11 @@
 .sv-pcol__photo { position: absolute; left: 32px; top: 507px; width: 286px; height: 193px; margin: 0; border-radius: 16px; overflow: hidden; }
 .sv-pcol__photo img { width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform; }
 /* dotted visuals: white dots on black, screened onto the card so only the dots show */
-.sv-pcol__dots { position: absolute; left: 32px; top: 42px; width: 456px; height: 448px; object-fit: cover; mix-blend-mode: screen; filter: brightness(1.45) contrast(1.15); will-change: transform; }
-.sv-pcol__dots--globe { left: 144px; filter: none; }
+.sv-pcol__dots { position: absolute; left: 32px; top: 42px; width: 456px; height: 448px; object-fit: cover; will-change: transform; }
+.sv-pcol__dots--globe { left: 144px; }
+/* the dotted visuals are white dots on transparent PNGs, so the dark card shows through
+   without mix-blend-mode (iOS Safari dropped the blend and showed the black square) */
+.sv-pcol__crop { display: contents; }
 
 /* ---------- 03: Todd ----------
    --s scales the 1440 × 900 Figma frame to the screen; positions are from its centre */
@@ -107,7 +111,7 @@
   font-size: 16px; line-height: 20px;
 }
 .sv-offices .tz-office time { margin-left: 4px; }
-/* three hubs, one ring each; the visitor's nearest office sits apart, after a rule */
+/* three hubs, one ring each */
 .sv-dial .tz__hours { stroke-width: 18; }
 .tz__lab text { font-family: var(--mono); font-size: 13px; letter-spacing: .08em; fill: var(--paper); dominant-baseline: central; }
 .tz__lab rect { fill: var(--navy); }
@@ -307,7 +311,20 @@
    ========================================================= */
 @media (max-width: 720px) {
   .sv-h2 { font-size: 32px; line-height: 38px; }
-  .sv-statement { width: calc(100vw - 48px); font-size: 32px; line-height: 38px; }
+  .sv-statement { width: calc(100vw - 48px); top: 50%; font-size: 32px; line-height: 38px; }
+
+  /* 01 hero: no fly-through. The Figma composition on one screen: --mx/--my/--mw/--mh/--mo
+     on each card are its place in the 375 x 812 frame (x, y and size scale with the width,
+     y with the screen height so the field always fills it) */
+  .sv-intro { min-height: 640px; }
+  .sv-card {
+    --u: calc(100vw / 375);
+    left: calc(var(--mx) * var(--u)); top: calc(var(--my) / 812 * 100%);
+    width: calc(var(--mw) * var(--u)); height: calc(var(--mh) * var(--u)); aspect-ratio: auto;
+    translate: none; opacity: var(--mo); border-radius: 8px; will-change: auto;
+  }
+  .sv-card--hero { top: calc(50% - var(--mh) * var(--u) / 2); border-radius: 16px; }
+  .sv-card--hero .sv-card__shade { background: rgba(0, 0, 0, .15); }
 
   /* 02 capabilities: swipe row of cards, photo on top */
   .sv-built { padding: 48px 0; }
@@ -316,11 +333,16 @@
   .sv-pcol { flex: 0 0 272px; height: auto; display: flex; flex-direction: column; gap: 16px; scroll-margin-left: 24px; }
   .sv-pcol__photo { position: static; order: -1; width: 100%; height: 182px; }
   .sv-pcol__entry, .sv-pcol--card .sv-pcol__entry { position: static; left: auto; bottom: auto; width: auto; gap: 8px; }
-  .sv-pcol--card { border-radius: 16px; padding-bottom: 24px; }
+  /* the two dark cards (Figma sv3m / 02, 3917:20053): #001c2f, radius 16, the visual
+     full width on top, the copy inset 24px */
+  .sv-pcol--card { background: #001c2f; border-radius: 16px; padding-bottom: 24px; }
   .sv-pcol--card .sv-pcol__entry { padding: 0 24px; }
+  /* the globe sits whole and centred in a 272 × 220 frame, as in Figma */
+  .sv-pcol__crop { display: block; order: -1; width: 100%; aspect-ratio: 272 / 220; overflow: hidden; }
+  .sv-pcol__crop .sv-pcol__dots--globe { width: 100%; height: 100%; object-fit: contain; }
   .sv-pcol__dots, .sv-pcol__dots--globe { position: static; order: -1; left: auto; top: auto; width: 100%; height: 220px; }
-  .sv-pcol__title { font-size: 20px; line-height: 26px; }
-  .sv-pcol__text { font-size: 16px; line-height: 24px; }
+  .sv-pcol__title { font-size: 24px; line-height: 30px; }   /* sm/h5 */
+  .sv-pcol__text { font-size: 18px; line-height: 27px; }    /* sm/p2 */
 
   /* 04 Todd: portrait, then the quote */
   .sv-todd { height: auto; min-height: 0; padding: 48px 24px; }
@@ -341,7 +363,7 @@
   .sv-offices .tz-office time, .sv-offices .tz-near time { font-size: 14px; }
   .sv-offices .tz-near { font-size: 14px; }
   .tz-near em { white-space: nowrap; }
-  .sv-checks li { font-size: 16px; line-height: 24px; }
+  .sv-checks li { font-size: 18px; line-height: 27px; }
 
   /* 06 lifecycle: Earth at night across the top, the heading over its foot */
   .sv-cycle { display: block; padding: 0 24px 48px; }
@@ -350,6 +372,9 @@
   .sv-cycle__aside { position: relative; height: auto; padding: 0; }
   .sv-cycle__list { padding: 32px 0 0; }
   .sv-cycle__name { font-size: 24px; line-height: 30px; }
+  .sv-cycle__item { padding: 40px 0; gap: 12px; }
+  .sv-cycle__item:first-child { border-top: 0; }
+  .sv-cycle__text { padding-left: 24px; font-size: 18px; line-height: 28px; }
 
   /* 07 proof: on paper; video, title, three figures stacked */
   .sv-proof { height: auto; min-height: 0; padding: 48px 24px; background: var(--paper); }
@@ -362,21 +387,26 @@
   .sv-metric h3 { font-size: 20px; line-height: 26px; }
   .sv-metric p { display: block; font-size: 16px; line-height: 24px; }
 
-  /* 08 confidence: still pinned; three steps on screen, text centred */
-  .sv-quality__title { left: 24px; right: 24px; width: auto; }
-  /* the steps are only 140px apart here, so the base line runs on well past the last one */
+  /* 08 confidence: still pinned, laid out as Figma: title, the line (180px band,
+     the line 60px down, steps 120px apart), the step text, the button; centred on screen */
+  .sv-quality { display: flex; flex-direction: column; justify-content: center; gap: 32px; padding: 48px 24px; }
+  .sv-quality__title { position: static; left: auto; right: auto; width: auto; }
+  .sv-line { position: relative; top: auto; left: auto; right: auto; flex: none; height: 180px; margin: 0 -24px; }
+  .sv-line__track { top: 61px; }
   .sv-line__base { width: 400vw; }
   .sv-step i { width: 28px; height: 28px; }
   .sv-step::before { width: 64px; height: 64px; }
-  .sv-step em { top: 34px; font-size: 16px; line-height: 24px; }
-  .sv-quality__text { left: 24px; right: 24px; width: auto; top: calc(50% + 96px); text-align: center; font-size: 20px; line-height: 28px; }
+  .sv-step em { top: 35px; font-size: 16px; line-height: 24px; }
+  .sv-quality__text { position: static; left: auto; right: auto; top: auto; width: auto; text-align: center; font-size: 20px; line-height: 26px; color: rgba(255, 255, 255, .82); }
+  .sv-quality__btn { position: relative; left: auto; bottom: auto; translate: none; align-self: center; }
 
   /* 09 watching: the photo behind the heading, the note below */
   .sv-watch { min-height: 0; }
   .sv-watch__inner { min-height: 0; padding: 280px 24px 48px; gap: 32px; align-items: start; }
   .sv-watch .sv-byte { width: auto; min-height: 0; padding: 32px 24px; }
+  #watchTitle .wd:nth-of-type(3) { display: block; }   /* "What our / procurement / team is watching", as in Figma */
   .mbyte h3 { font-size: 28px; line-height: 34px; }
-  .mbyte p { font-size: 16px; line-height: 24px; }
+  .mbyte p { font-size: 18px; line-height: 27px; }
 
   /* 10 next steps: the two cards stacked */
   .sv-cta.frame { height: auto; padding: 48px 24px; }

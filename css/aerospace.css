@@ -284,13 +284,13 @@
 .ctacard:hover, .ctacard:focus-within { border-color: #b9caeb; }
 .ctacard__text { flex: 1; font-weight: 500; font-size: 20px; line-height: 26px; }
 .ctacard .btn { flex: none; box-shadow: 0 0 39px rgba(22, 134, 255, .27); padding-left: 20px; padding-right: 20px; letter-spacing: .06em; }   /* Figma button widths (277px) so each line fits */
-/* Realities → Quality: the last card's paper grows until it is the Quality
-   background (clip-path tweened in js from the card's rect to the full scene) */
+/* Realities → Quality: the scene dissolves from navy to this paper (opacity
+   tweened in js) while the Quality section slides up */
 .real__fill {
   position: absolute; inset: 0; z-index: 1;   /* under the canvas (same z, earlier in the DOM): the card's text dissolves on top of it */
   background: var(--paper);
   visibility: hidden;
-  will-change: clip-path;
+  will-change: opacity;
 }
 
 /* =========================================================
@@ -329,8 +329,6 @@
 .quality__head .section__title { font-size: 48px; line-height: 54px; }   /* sm/h2 */
 .quality__head p { font-weight: 400; font-size: 20px; line-height: 30px; color: var(--navy); }   /* sm/p1, text/primary */
 .quality__head .btn { margin-top: auto; }
-/* Quality → Market: the ARGUS card's navy grows from the card to the screen */
-.quality__fill { position: absolute; inset: 0; z-index: 3; background: var(--navy); visibility: hidden; will-change: clip-path; }
 .quality__list { list-style: none; display: flex; flex-direction: column; gap: 40px; }
 /* sm-standard: node + title; only the highlighted one shows its description */
 .std { display: flex; flex-direction: column; gap: 8px; }
@@ -396,8 +394,14 @@
 .market__shade { position: absolute; inset: 0; z-index: 3; background: #000; opacity: 0; pointer-events: none; }
 .market__plane { position: absolute; inset: 0; width: 100%; height: 100%; }
 .market__bg::after { content: ""; position: absolute; inset: 0; background: var(--overlay); }
-/* the expanded ARGUS card's navy, handed over from Quality, fades off the scene */
-.market__cover { position: absolute; inset: 0; z-index: 2; background: var(--navy); pointer-events: none; }
+/* Quality → Market (desktop, js sets .has-qexit): the scene overlaps the last
+   screen of the Quality pin and rises over it; while it rises its sky is held
+   still on the screen (js) and may spill above the section, and it is not
+   hit-tested, so the nav keeps reading the Quality section underneath */
+.has-qexit #market { margin-top: calc(-1 * max(100svh, 560px)); z-index: 3; }
+.has-qexit .ad-testimonial, .has-qexit #contact, .has-qexit #contact ~ .footer { z-index: 4; }   /* still slide up over Market */
+#market.is-rising, #market.is-rising .market__stage { overflow: visible; background: transparent; }
+#market.is-rising .market__bg { pointer-events: none; }
 .market__title .wd { display: inline-block; will-change: opacity; }
 /* the Figma frame (1440 × 900), scaled to the screen like the other pinned
    scenes; the card rail runs past its right edge */
@@ -456,13 +460,25 @@
 }
 
 /* =========================================================
+   7b. Testimonial (Figma 3274:9947): full-bleed avionics bay under a 50% black
+       overlay, quote top-left. Market → Testimonial: it slides up over the
+       last screen of the Market pin (the scene darkens slightly beneath it)
+   ========================================================= */
+.ad-testimonial { z-index: 2; height: 900px; height: max(100svh, 680px); min-height: 0; padding: 64px 48px; margin-top: calc(-1 * max(100svh, 680px)); box-shadow: 0 -24px 60px rgba(0, 10, 20, .28); background: var(--navy); }
+.ad-testimonial__media { --img: url("../assets/img/ad/testimonial-avionics.jpg"); inset: -8% 0; will-change: transform; }
+.ad-testimonial blockquote { letter-spacing: -0.01em; }
+.ad-testimonial figcaption b { line-height: 30px; }
+.ad-testimonial figcaption span { line-height: 27px; }
+.ad-testimonial blockquote .wd { display: inline-block; }
+
+/* =========================================================
    8. Conversion (alt 2)
    ========================================================= */
 .convert { position: relative; overflow: hidden; min-height: 600px; padding: 64px 56px; }
 /* Market → Conversion: the paper section slides up over the last screen of the
    Market pin (the scene darkens slightly beneath it) */
-#contact { z-index: 2; margin-top: calc(-1 * max(100svh, 680px)); box-shadow: 0 -24px 60px rgba(0, 10, 20, .28); }
-#contact + .footer, #contact ~ .footer { position: relative; z-index: 2; }   /* slides up with Conversion, so nothing of Market shows below it */
+#contact { position: relative; z-index: 2; }
+#contact + .footer, #contact ~ .footer { position: relative; z-index: 2; }   /* slides up with the rest, so nothing of Market shows below it */
 .convert__title .wd { display: inline-block; will-change: opacity; }
 .convert .section__title { max-width: 658px; }
 /* alt 3: the gripper photo sits behind (Figma: 1636 × 921 at 112, -103, blend darken
@@ -548,9 +564,13 @@
   .ov__slot {
     position: relative; left: auto; top: auto; z-index: 1;
     width: 220px; height: 220px; margin: 0 auto;
-    background: url("../assets/img/ad/hero.jpg") 70% 31% / auto 205% no-repeat;
+    /* Figma 3282:2664: the photo 452px wide (cover, 301px tall), placed so the plane is centred in the circle */
+    background: url("../assets/img/ad/hero.jpg") -217.6px -17.5px / 452px auto no-repeat;
   }
-  .ov__marker { left: 309px; top: 148px; z-index: 1; }
+  /* Figma 3282:2658: a 16px diamond on the line at (321.5, 161.3) in the 375 frame,
+     i.e. 134px right of the centre, so it stays on the line however wide the phone */
+  .ov__marker { left: calc(50% + 126px); top: 153.3px; width: 16px; height: 16px; z-index: 2; }
+  .ov__path--m { stroke-width: 1.2; }
   .ov__statement { position: static; width: auto; font-size: 24px; line-height: 32px; }
   .ov__card { position: static; width: auto; min-height: 0; padding: 32px; }
   .ov__card b { font-size: 40px; line-height: 46px; }
@@ -633,7 +653,6 @@
   /* ---- market intelligence ---- */
   .market { height: auto; min-height: 0; }
   .market__stage { position: relative; inset: auto; }
-  .market__cover { display: none; }
   .market__canvas { position: relative; left: auto; top: auto; width: auto; height: auto; transform: none; padding: 48px 0; }
   .market__title { position: static; padding: 0 24px; font-size: 32px; line-height: 38px; }
   .market__rail { position: static; margin-top: 40px; }
@@ -652,6 +671,11 @@
 
   /* ---- conversion ---- */
   #contact { margin-top: 0; box-shadow: none; }
+  /* testimonial (Figma 3282:7047): 644 tall, 48 / 24 padding, quote 32/38 */
+  .ad-testimonial { height: auto; min-height: 644px; margin-top: 0; box-shadow: none; padding: 48px 24px; }
+  .ad-testimonial blockquote { font-size: 32px; line-height: 38px; }
+  .ad-testimonial figcaption b { font-size: 20px; line-height: 26px; }
+  .ad-testimonial figcaption span { font-size: 16px; line-height: 24px; }
   .convert { display: flex; flex-direction: column; min-height: 0; padding: 48px 24px 0; }
   .convert .section__title { font-size: 32px; line-height: 38px; }
   .convert__row { width: auto; margin: 32px 0 0; }

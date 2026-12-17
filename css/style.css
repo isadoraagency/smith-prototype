@@ -1191,6 +1191,7 @@ html.is-locked { overflow: hidden; }
   pointer-events: none;
 }
 .footer__circuit-line { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linecap: round; }
+.footer { overflow-x: clip; }   /* the circuit runs 260% wide on phones; never widen the page (it pushed the Menu button off-screen) */
 @media (max-width: 720px) {
   /* phones: wider so the bends and markers stay readable (s = 2.6·(100vw − 48px)/1440, gap 48) */
   .footer__circuit { width: 260%; left: -80%; top: calc(100% + 8px); }
@@ -1432,4 +1433,55 @@ body.is-leaving { opacity: 0; }
 .site-menu__group-title { font-weight: 500; font-size: 24px; line-height: 30px; color: #fff; padding-bottom: 12px; }
 @media (max-width: 720px) {
   .site-menu__groups { grid-template-columns: 1fr; row-gap: 32px; }
+}
+
+/* =========================================================
+   Phones — sm-nav-mobile (closed: logo + menu icon, Figma 2171:2533)
+   and sm-chat size=compact (56px icon only), as every Figma mobile page
+   ========================================================= */
+@media (max-width: 720px) {
+  .logo img { width: 125px; height: auto; }
+  .chat { width: 58px; height: 58px; padding: 12px; gap: 0; justify-content: center; font-size: 0; letter-spacing: 0; bottom: 22px; border-color: #fff; }
+  .chat__icon { width: 32px; height: 32px; }
+}
+
+/* =========================================================
+   Phones — sm-nav-mobile open menu (Figma 2171:2533, matches sm-nav-desktop v2)
+   outlined Menu / Close · Electronics/Solar toggle · 28/34 links with red arrows
+   · EN + account · Talk to an Expert pinned to the bottom
+   · a section with links opens its own view with "← Menu" (state=open-submenu)
+   ========================================================= */
+.site-menu__mobile-top, .site-menu__mobile-foot, .site-menu__plus { display: none; }
+@media (max-width: 720px) {
+  .menu-btn, .menu-btn[aria-expanded="true"] { height: 44px; padding: 0 12px 0 16px; gap: 10px; font-size: 12px; line-height: 16px; letter-spacing: .06em; }
+  .menu-btn svg { width: 20px; height: 20px; }
+
+  .site-menu__inner { display: flex; flex-direction: column; min-height: 100%; padding: 76px 24px 32px; row-gap: 0; }
+  .site-menu__mobile-top { display: block; margin-bottom: 24px; }
+  .site-menu__mobile-top .switch { display: inline-flex; }
+
+  .site-menu__primary { display: flex; width: 100%; gap: 0; }
+  .site-menu__primary > li { width: 100%; }
+  .site-menu__item { width: 100%; justify-content: space-between; padding: 8px 0; font-size: 28px; line-height: 34px; letter-spacing: -.018em; color: #fff; }
+  .site-menu__item { justify-content: flex-start; }
+  .site-menu__item[data-panel] { justify-content: space-between; }
+  .site-menu__item .site-menu__arrow { display: none; }
+  .site-menu__plus { display: block; width: 24px; height: 24px; flex: none; fill: none; stroke: var(--red); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .site-menu__login-row { display: none; }
+
+  .site-menu__mobile-foot { display: flex; flex-direction: column; flex: 1; gap: 32px; margin-top: 32px; }
+  .site-menu__utility { display: flex; align-items: center; gap: 16px; color: #fff; }
+  .site-menu__utility .nav__lang, .site-menu__utility .nav__login { display: inline-flex; margin: 0; color: #fff; }
+  .site-menu__utility .nav__lang { align-items: center; gap: 6px; font-family: var(--sans); font-size: 16px; line-height: 24px; letter-spacing: 0; }
+  .site-menu__mobile-foot .cta { display: inline-flex; align-self: flex-start; margin: auto 0 0; }
+
+  /* accordion: a section's links open under its item (state=open-expanded); plus turns into minus */
+  .site-menu__panels { display: none; }
+  .site-menu__primary .site-menu__panel { overflow: hidden; }
+  .site-menu__primary .site-menu__panel > ul, .site-menu__primary .site-menu__groups { padding: 4px 0 16px; }
+  .site-menu__plus-v { transition: transform .3s cubic-bezier(.2, .7, .2, 1); transform-origin: 12px 12px; }
+  .site-menu__item.is-active .site-menu__plus-v { transform: scaleY(0); }
+  .site-menu__panel a { padding: 6px 0; font-size: 18px; line-height: 27px; }
+  .site-menu__panel a .site-menu__arrow { display: none; }
+  .site-menu__group-title { font-size: 20px; line-height: 26px; padding-bottom: 4px; }
 }

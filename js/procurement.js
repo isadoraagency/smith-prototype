@@ -256,34 +256,48 @@ if (!reduceMotion) {
       c.style.transform = `translate3d(${c._x.toFixed(1)}px, ${c._y.toFixed(1)}px, ${c._z.toFixed(1)}px)`;
     });
   }
-  measure();
+  // desktop: the camera flies through the field (pinned). Phones: Figma mobile V3, a still
+  // composition on one screen (css places the cards); they settle in and drift apart as it scrolls away
+  const heroMM = gsap.matchMedia();
+  heroMM.add('(min-width: 721px)', () => {
+    measure();
 
-  // scroll pushes the camera through the field (cam.f 0 → 1): the cards rush past and are gone
-  const cam = { f: 0, reveal: 0, introZ: -2600 };
-  function paintWorld() {
-    const z = THROUGH * smoother(cam.f) + cam.introZ;
-    world.style.transform = `translate3d(0, 0, ${z.toFixed(1)}px)`;
-    cards.forEach((card) => {
-      const eff = card._z + z;                                    // > 0: in front of the screen plane
-      let o = clamp((eff + 15000) / 3000, 0, 1);                  // out of the distance
-      o *= clamp((760 - eff) / 360, 0, 1);                        // gone before it reaches the camera
-      if (card !== hero) o *= cam.reveal;
-      card.style.opacity = o.toFixed(3);
-      card.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+    // scroll pushes the camera through the field (cam.f 0 → 1): the cards rush past and are gone
+    const cam = { f: 0, reveal: 0, introZ: -2600 };
+    function paintWorld() {
+      const z = THROUGH * smoother(cam.f) + cam.introZ;
+      world.style.transform = `translate3d(0, 0, ${z.toFixed(1)}px)`;
+      cards.forEach((card) => {
+        const eff = card._z + z;                                    // > 0: in front of the screen plane
+        let o = clamp((eff + 15000) / 3000, 0, 1);                  // out of the distance
+        o *= clamp((760 - eff) / 360, 0, 1);                        // gone before it reaches the camera
+        if (card !== hero) o *= cam.reveal;
+        card.style.opacity = o.toFixed(3);
+        card.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+      });
+    }
+
+    // arrival: the field drifts in out of depth, the headline rises
+    gsap.to(cam, { introZ: 0, reveal: 1, duration: 2.4, ease: 'expo.out', delay: 0.1, onUpdate: paintWorld });
+    paintWorld();
+
+    gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: intro, start: 'top top', end: '+=140%', pin: true, scrub: 0.6, invalidateOnRefresh: true, onRefresh: () => { measure(); paintWorld(); } },
+    })
+      .to('#svTitle', { autoAlpha: 0, y: -60, duration: 0.25, ease: 'power2.in' }, 0)
+      .to(cam, { f: 1, duration: 1, onUpdate: paintWorld }, 0.05);
+    return () => { gsap.set(cards, { clearProps: 'transform,opacity,visibility' }); world.style.transform = ''; };
+  });
+  heroMM.add('(max-width: 720px)', () => {
+    gsap.from(cards, { autoAlpha: 0, scale: 0.85, duration: 1.4, stagger: 0.07, ease: 'expo.out', delay: 0.1 });
+    cards.forEach((c) => {
+      const w = parseFloat(getComputedStyle(c).getPropertyValue('--mw')) || 60;   // nearer (bigger) cards move more
+      gsap.to(c, { y: -w * 0.8, ease: 'none', scrollTrigger: { trigger: intro, start: 'top top', end: 'bottom top', scrub: true } });
     });
-  }
-
-  // arrival: the field drifts in out of depth, the headline rises
-  gsap.to(cam, { introZ: 0, reveal: 1, duration: 2.4, ease: 'expo.out', delay: 0.1, onUpdate: paintWorld });
+    gsap.to('#svTitle', { y: -60, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: intro, start: 'top top', end: '55% top', scrub: true } });
+  });
   gsap.from(titleWords, { yPercent: 110, duration: 1.1, stagger: 0.035, ease: 'expo.out', delay: 0.5 });
-  paintWorld();
-
-  gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: { trigger: intro, start: 'top top', end: '+=140%', pin: true, scrub: 0.6, invalidateOnRefresh: true, onRefresh: () => { measure(); paintWorld(); } },
-  })
-    .to('#svTitle', { autoAlpha: 0, y: -60, duration: 0.25, ease: 'power2.in' }, 0)
-    .to(cam, { f: 1, duration: 1, onUpdate: paintWorld }, 0.05);
 
   /* =======================================================
      01b — the capabilities strip: the section pins and the six
@@ -387,7 +401,7 @@ if (!reduceMotion) {
   // scrolls in, its rings and working days draw, the hand swings to now
   mm.add('(max-width: 720px)', () => {
     gsap.fromTo(tzTitle, { opacity: 0.12 }, { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '#tzTitle', start: 'top 85%', end: 'top 40%', scrub: true } });
-    gsap.from([...offices, nearEl], { autoAlpha: 0, y: 16, stagger: 0.06, duration: 0.6, ease: 'power2.out', scrollTrigger: { trigger: '.sv-offices', start: 'top 90%' } });
+    gsap.from(offices, { autoAlpha: 0, y: 16, stagger: 0.06, duration: 0.6, ease: 'power2.out', scrollTrigger: { trigger: '.sv-offices', start: 'top 90%' } });
     gsap.set(['.tz__readout', '.tz__hour', '.tz__lab'], { autoAlpha: 0 });
     gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: dial, start: 'top 95%', end: 'center 50%', scrub: 0.6 } })
       .fromTo(dial, { rotateX: 50, scale: 0.8, autoAlpha: 0, transformOrigin: '50% 60%' }, { rotateX: 0, scale: 1, autoAlpha: 1, duration: 1, ease: 'power2.out' }, 0)
@@ -473,8 +487,8 @@ if (!reduceMotion) {
   const stepEls = $$('.sv-step', q);
   const steps = fromTemplate('#svSteps');
   const stepText = $('#svStepText');
-  // phones: the steps sit 140px apart (Figma mobile V3), so the neighbours either side stay on screen
-  const GAP = () => (vw() <= 720 ? 140 : clamp(vw() * 0.34, 260, 500));
+  // phones: the steps sit 120px apart (Figma mobile V3), so the neighbours either side stay on screen
+  const GAP = () => (vw() <= 720 ? 120 : clamp(vw() * 0.34, 260, 500));
   stepEls.forEach((el, i) => el.style.setProperty('--i', i));
   const setGap = () => track.style.setProperty('--gap', `${GAP()}px`);
   setGap(); window.addEventListener('resize', setGap);
@@ -615,3 +629,16 @@ window.addEventListener('pageshow', () => document.body.classList.remove('is-lea
 
 window.addEventListener('resize', () => ScrollTrigger.refresh());
 if (document.fonts) document.fonts.ready.then(() => ScrollTrigger.refresh());
+// late layout changes (photos, the video, the live clock times, fonts) push the
+// sections down after the pins were measured; on phones that left the pinned
+// confidence screen fixed on top of the lifecycle. Re-measure whenever the page
+// height changes (refresh keeps the same spacer sizes, so this settles at once).
+window.addEventListener('load', () => ScrollTrigger.refresh());
+if ('ResizeObserver' in window) {
+  let lastH = 0, roT = 0;
+  new ResizeObserver(([e]) => {
+    const h = Math.round(e.contentRect.height);
+    if (Math.abs(h - lastH) < 2) return;
+    lastH = h; clearTimeout(roT); roT = setTimeout(() => ScrollTrigger.refresh(), 150);
+  }).observe(document.querySelector('main'));
+}

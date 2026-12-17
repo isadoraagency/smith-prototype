@@ -127,6 +127,24 @@ function circleTarget() {
     scale: k,
   };
 }
+// Figma 2504:4239: inside the 275px circle the photo (1536×1024) is shown
+// 565px wide, centred on source pixel (1113, 433), circle = 748 source px.
+// Work out the zoom/offset of the cover-fit <img> that frames it the same,
+// and keep the circle inside the image so its edge never shows.
+function photoCrop() {
+  const b = stage.getBoundingClientRect();
+  const W = b.width, H = b.height, d = Math.min(W, H);
+  const IW = 1536, IH = 1024, CX = 1113.3, CY = 433, CD = 747.6;
+  const c = Math.max(W / IW, H / IH);              // object-fit: cover
+  const S = Math.max(d / CD / c, 1);
+  const ox = W * 0.72, oy = H * 0.33;              // CSS transform-origin
+  const px = W / 2 + (CX - IW / 2) * c, py = H / 2 + (CY - IH / 2) * c;
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  // translation that puts (px,py) on the centre, limited so the scaled box still covers the circle
+  const tx = clamp(W / 2 - ox - S * (px - ox), W / 2 + d / 2 - ox - S * (W - ox), W / 2 - d / 2 - ox + S * ox);
+  const ty = clamp(H / 2 - oy - S * (py - oy), H / 2 + d / 2 - oy - S * (H - oy), H / 2 - d / 2 - oy + S * oy);
+  return { x: tx, y: ty, scale: S };
+}
 if (!isMobile) {
 gsap.set(heroMedia, { clipPath: () => `circle(${Math.hypot(innerWidth, innerHeight)}px at 50% 50%)` });
 gsap.set('#ovCard', { autoAlpha: 0, y: 40 });
@@ -142,7 +160,7 @@ stageTl
   .to(heroMedia, { clipPath: () => circleTarget().clip, duration: 1.6, ease: 'power1.inOut' }, 0)
   .to(heroMedia, { x: () => circleTarget().x, y: () => circleTarget().y, scale: () => circleTarget().scale, duration: 2.2, ease: 'power2.inOut' }, 0.6)
   // keep the plane in the middle of the circle as it shrinks
-  .to(heroImg, { xPercent: -22, yPercent: 17, scale: 1.25, duration: 2.2, ease: 'power2.inOut' }, 0.6)
+  .to(heroImg, { x: () => photoCrop().x, y: () => photoCrop().y, scale: () => photoCrop().scale, duration: 2.2, ease: 'power2.inOut' }, 0.6)
   .to(ovPath, { ...DRAWN, duration: 2.4 }, 1.2)
   .to('.ov__marker', { scale: 1, rotate: 45, duration: 0.4, ease: 'back.out(2.5)' }, 3.1)
   .to(statement, { autoAlpha: 1, duration: 0.4 }, 2.4)
@@ -381,32 +399,17 @@ realTl
   .fromTo(rseps, { autoAlpha: 0, scaleY: 0 }, { autoAlpha: 1, scaleY: 1, duration: 0.6, stagger: 0.18, ease: 'power2.out' }, 2.5)
   .fromTo('.real__cta', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 2.9)
   .to({}, { duration: 1.2 });   // all four cards held, readable
-// last step: the front card's colour expands to fill the scene and becomes the
-// Quality section's background (same --paper), so the next section arrives
-// without a seam. The card's rect is computed from the 1440×900 canvas maths.
-const realScene2 = $('#realities');
+// last step: the cards leave (staggered, a short lift and fade) and the scene
+// eases from navy to paper while the Quality section slides up over its last
+// screen, so the colour change is a gradual dissolve, not a block on a block.
 const realFill = $('.real__fill');
-const lastCard = rcards[rcards.length - 1];
-// the last card's rect inside the pinned scene, measured live
-const cardClip = () => {
-  const s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
-  const c = lastCard.getBoundingClientRect(), m = realScene2.getBoundingClientRect();
-  return `inset(${c.top - m.top}px ${m.right - c.right}px ${m.bottom - c.bottom}px ${c.left - m.left}px round ${24 * s}px)`;
-};
+const navFlip = (el, dark, light) => () => { el.dataset.nav = gsap.getProperty(el, 'opacity') > 0.5 ? light : dark; };
 realTl
-  // the other cards step back so the last one carries the move alone
-  .to([...rcards.slice(0, -1), ...rseps], { autoAlpha: 0, y: -24, duration: 0.5, stagger: 0.05, ease: 'power1.in' })
-  // the card's paper grows into the whole scene while its text dissolves
-  // (through a custom property, so the cards' own opacity is never
-  // overridden); the Quality section rises over it during the last screen
-  // of the pin, its elements revealing on their own scroll triggers
-  .set(realFill, { autoAlpha: 1 }, '>')
-  .fromTo(realFill, { clipPath: cardClip }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: 1.1, ease: 'power3.inOut', immediateRender: false }, '<')
-  .fromTo(lastCard, { '--c': 1 }, { '--c': 0, duration: 0.5, ease: 'power1.in', immediateRender: false }, '<')
-  .fromTo($$('.rcard__dot, h3, p', lastCard), { filter: 'blur(0px)' }, { filter: 'blur(6px)', duration: 0.5, ease: 'power1.in', immediateRender: false }, '<')
-  .to(lastCard, { boxShadow: '0 30px 60px rgba(0, 10, 20, 0)', duration: 0.4 }, '<')
-  .to('.real__cta', { autoAlpha: 0, duration: 0.4 }, '<')
-  .to({}, { duration: 0.9 });
+  .to([...rcards, ...rseps, '.real__cta'], { autoAlpha: 0, y: -32, duration: 0.6, stagger: 0.06, ease: 'power2.in' })
+  .to('.real__nose', { opacity: 0, duration: 1.2, ease: 'sine.inOut' }, '<0.2')
+  .fromTo(realFill, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.6, ease: 'sine.inOut',
+    onUpdate: navFlip(realFill, 'dark', 'light') }, '<0.2')
+  .to({}, { duration: 0.2 });
 }
 
 /* ---------------------------------------------------------
@@ -460,8 +463,13 @@ if (!reduceMotion && !isMobile) {
    8. Quality — standards fade up in turn; the red node walks
       down the list
    --------------------------------------------------------- */
-$$('.reveal').forEach((el) => {
-  gsap.from(el, { y: 40, autoAlpha: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' } });
+// inside the (pinned) Quality section the reveals key off the section itself,
+// so they never fire again mid-pin and undo its exit
+const qualityEl = $('#quality');
+$$('.reveal').forEach((el, i) => {
+  const inQ = qualityEl.contains(el);
+  gsap.from(el, { y: 40, autoAlpha: 0, duration: 1, ease: 'power3.out', delay: inQ ? 0.08 * $$('.reveal', qualityEl).indexOf(el) : 0,
+    scrollTrigger: { trigger: inQ ? qualityEl : el, start: inQ ? 'top 70%' : 'top 88%', toggleActions: 'play none none reverse' } });
 });
 const stds = $$('.std');
 // Quality standards: a still list. Each standard shows its title; hovering,
@@ -483,22 +491,16 @@ stdList.addEventListener('focusout', (e) => { if (!stdList.contains(e.relatedTar
 ScrollTrigger.create({ trigger: quality, start: 'top top', end: 'max', toggleClass: { targets: quality, className: 'is-solid' } });
 let qualityPin = null;
 if (!reduceMotion && window.innerWidth >= 1100) {
-  // a short hold on the module, then the exit:
-  const argusCard = $('.argus');
-  const qFill = $('.quality__fill');
-  const cardClipQ = () => {
-    const c = argusCard.getBoundingClientRect(), q = quality.getBoundingClientRect();
-    const r = 24 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1);
-    return `inset(${c.top - q.top}px ${q.right - c.right}px ${q.bottom - c.bottom}px ${c.left - q.left}px round ${r}px)`;
-  };
+  // a short hold on the module, then the exit: the content leaves in reading
+  // order while the Market scene rises over this pin's last screen (see 10)
+  document.documentElement.classList.add('has-qexit');
   const exitTl = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
-    .to($$('.argus > *'), { autoAlpha: 0, filter: 'blur(6px)', duration: 0.35, stagger: 0.04, ease: 'power1.in' }, 0)
-    .to('.quality__head, .quality__list', { autoAlpha: 0, duration: 0.35 }, 0.1)
-    .set(qFill, { autoAlpha: 1 }, 0.2)
-    .fromTo(qFill, { clipPath: cardClipQ }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: 0.8, ease: 'power3.inOut', immediateRender: false }, 0.2)
-    // once covered, the section itself turns navy so no paper edge can show at the hand-over
-    .to(quality, { backgroundColor: '#00253e', duration: 0.01 }, 0.99);
-  const HOLD_PART = 0.6, EXIT_PART = 1.1;   // in screen heights
+    .to(['.quality__head', '.argus', ...$$('.quality__list > *')],
+      { autoAlpha: 0, y: -32, duration: 0.2, stagger: 0.02, ease: 'power2.in' }, 0)
+    .to({}, { duration: 1 });
+  // in screen heights: hold, then ~0.3 for the content to leave, then the last
+  // screen is the Market rise (it starts once the content is gone)
+  const HOLD_PART = 0.5, EXIT_PART = 1.3;
   const HOLD_FRAC = HOLD_PART / (HOLD_PART + EXIT_PART);
   qualityPin = ScrollTrigger.create({
     trigger: quality, start: 'top top', end: () => '+=' + Math.round(window.innerHeight * (HOLD_PART + EXIT_PART)),
@@ -605,11 +607,26 @@ if (isMobile) {
 }
 const marketTl = isMobile ? null : gsap.timeline({
   defaults: { ease: 'none' },
-  scrollTrigger: { trigger: market, start: 'top top', end: '+=600%', pin: true, scrub: 1, invalidateOnRefresh: true },
+  scrollTrigger: { trigger: market, start: 'top top', end: '+=700%', pin: true, scrub: 1, invalidateOnRefresh: true },
 });
 if (marketTl) {
+// Quality → Market (desktop): the scene rises over the last screen of the
+// Quality pin with its sky held still on the screen, dissolving in over the
+// paper, so only the title slides; no navy step and no moving colour edge
+if (document.documentElement.classList.contains('has-qexit')) {
+  const mbg = $('.market__bg');
+  gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: {
+      trigger: market, start: 'top bottom', end: 'top top', scrub: true, invalidateOnRefresh: true,
+      onToggle: (st) => market.classList.toggle('is-rising', st.isActive),
+    },
+  })
+    .fromTo(mbg, { y: () => -window.innerHeight }, { y: 0, duration: 1 }, 0)
+    .fromTo(mbg, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55, ease: 'sine.inOut',
+      onUpdate: () => { quality.dataset.nav = gsap.getProperty(mbg, 'opacity') > 0.5 ? 'dark' : 'light'; } }, 0);
+}
 marketTl
-  .fromTo('.market__cover', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7, ease: 'power1.inOut' }, 0)
   .fromTo('.market__bg', { scale: 1.08 }, { scale: 1, duration: 2.4 }, 0)
   .fromTo('.market__title .wd', { opacity: 0.15 }, {
     opacity: 1, color: '#ffffff',   // every word ends fully white
@@ -619,11 +636,36 @@ marketTl
   .to(planeState, { f: PLANE_N - 1, duration: 2.4, ease: 'sine.inOut', onUpdate: () => drawPlane() }, 1.9)
   .fromTo(track, { x: () => screenRight() }, { x: 0, duration: 1.4, ease: 'power2.out' }, 3.0)
   .to('.market__actions', { autoAlpha: 1, y: 0, duration: 0.5 }, 4.1)
-  // the cards rest as in Figma: featured card fully in view, the rest running off the right
-  .to({}, { duration: 1.5 });
-// last screen of the pin (1 of 6): Conversion slides up over the scene,
+  // a beat on the featured card (as in Figma), then the scroll runs the rail
+  // sideways until the last card is in view, and holds there
+  .to({}, { duration: 0.5 })
+  .to(track, { x: () => travel(), duration: 2.2, ease: 'none' })
+  .to({}, { duration: 0.6 });
+// last screen of the pin (1 of 7): the Testimonial slides up over the scene,
 // which only darkens a little beneath it
-marketTl.to('.market__shade', { opacity: 0.4, duration: marketTl.duration() / 5, ease: 'power1.in' });
+marketTl.to('.market__shade', { opacity: 0.4, duration: marketTl.duration() / 6, ease: 'power1.in' });
+}
+
+/* ---------------------------------------------------------
+   10a. Testimonial — the avionics bay drifts behind the quote; the quote
+        rises in word by word, then the author
+   --------------------------------------------------------- */
+const testi = $('#testimonial');
+if (testi && !reduceMotion) {
+  gsap.fromTo('.ad-testimonial__media', { yPercent: -6 }, {
+    yPercent: 6, ease: 'none',
+    scrollTrigger: { trigger: testi, start: 'top bottom', end: 'bottom top', scrub: true },
+  });
+  const q = $('.ad-testimonial blockquote');
+  q.innerHTML = wrapWords(q.textContent);
+  const testiIn = gsap.timeline({ paused: true })
+    .fromTo('.ad-testimonial blockquote .wd', { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.035, ease: 'expo.out' }, 0)
+    .fromTo('.ad-testimonial figcaption', { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 0.45);
+  ScrollTrigger.create({
+    trigger: testi, start: 'top 55%',
+    onEnter: () => testiIn.play(),
+    onLeaveBack: () => testiIn.reverse(),
+  });
 }
 
 /* ---------------------------------------------------------

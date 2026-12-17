@@ -4,6 +4,9 @@
    · Menu opens it, Close / Esc / a menu link closes it
    · hovering, focusing or clicking a top-level item shows its links
    · the page stops scrolling and focus stays inside while it is open
+   · phones (Figma sm-nav-mobile): one column; a section with links opens
+     below its item as an accordion (plus → minus); toggle, EN + account and
+     CTA live in the menu
    ========================================================= */
 (() => {
   const btn = document.getElementById('menuBtn');
@@ -17,6 +20,60 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const smooth = () => (typeof lenis !== 'undefined' && lenis) ? lenis : null;   // the page's Lenis instance, if any
   let lastFocus = null;
+  const phone = window.matchMedia('(max-width: 720px)');
+  const inner = menu.querySelector('.site-menu__inner');
+  const primary = menu.querySelector('.site-menu__primary');
+
+  // phone-only parts, copied from the header bar so every page gets them without new markup
+  const top = document.createElement('div');
+  top.className = 'site-menu__mobile-top';
+  const sw = header.querySelector('.switch');
+  if (sw) top.appendChild(sw.cloneNode(true));
+  const foot = document.createElement('div');
+  foot.className = 'site-menu__mobile-foot';
+  const util = document.createElement('div');
+  util.className = 'site-menu__utility';
+  ['.nav__lang', '.nav__login'].forEach((sel) => { const el = header.querySelector('.nav__right ' + sel); if (el) util.appendChild(el.cloneNode(true)); });
+  foot.appendChild(util);
+  const cta = header.querySelector('.nav__right .cta');
+  if (cta) foot.appendChild(cta.cloneNode(true));
+  // phones: items that open a submenu get a plus (shown by CSS on phones only)
+  items.filter((i) => i.dataset.panel).forEach((i) => i.insertAdjacentHTML('beforeend', '<svg class="site-menu__plus" viewBox="0 0 24 24" aria-hidden="true"><path class="site-menu__plus-v" d="M12 5v14"/><path d="M5 12h14"/></svg>'));
+  inner.insertBefore(top, primary);
+  inner.appendChild(foot);
+
+  // phones: each section's links sit inside its <li>, under the item (accordion);
+  // wider screens: back in the right-hand column
+  const panelHome = menu.querySelector('.site-menu__panels');
+  function placePanels() {
+    panels.forEach((p) => {
+      const it = items.find((i) => i.dataset.panel === p.dataset.panel);
+      if (phone.matches && it) it.parentElement.appendChild(p);
+      else panelHome.appendChild(p);
+      if (it) { if (phone.matches) it.setAttribute('aria-expanded', String(!p.hidden)); else it.removeAttribute('aria-expanded'); }
+    });
+  }
+  placePanels();
+  function toggle(key) {
+    const it = items.find((i) => i.dataset.panel === key);
+    const wasOpen = it.classList.contains('is-active');
+    const prev = panels.find((p) => !p.hidden);
+    const next = wasOpen ? null : panels.find((p) => p.dataset.panel === key);
+    items.forEach((i) => { i.classList.toggle('is-active', !wasOpen && i === it); if (i.dataset.panel) i.setAttribute('aria-expanded', String(!wasOpen && i === it)); });
+    const anim = hasGsap && !reduce;
+    if (prev) {
+      if (anim) gsap.to(prev, { height: 0, duration: 0.35, ease: 'power3.inOut', overwrite: true, onComplete: () => { prev.hidden = true; gsap.set(prev, { clearProps: 'height' }); } });
+      else prev.hidden = true;
+    }
+    if (next) {
+      next.hidden = false;
+      if (anim) {
+        gsap.fromTo(next, { height: 0 }, { height: 'auto', duration: 0.45, ease: 'power3.out', overwrite: true, onComplete: () => gsap.set(next, { clearProps: 'height' }) });
+        gsap.fromTo(next.querySelectorAll('li, .site-menu__group-title'), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.02, ease: 'power3.out', delay: 0.05 });
+      }
+    }
+  }
+  phone.addEventListener('change', () => { show(phone.matches || !isOpen ? null : (items.find((i) => i.dataset.panel) || {}).dataset?.panel); placePanels(); });
   // the page re-applies .is-on-light as it scrolls; keep the header dark while the menu is open
   const keepDark = new MutationObserver(() => { if (header.classList.contains('is-on-light')) header.classList.remove('is-on-light'); });
 
@@ -49,7 +106,8 @@
     document.documentElement.classList.add('menu-lock');
     const s = smooth(); if (s) s.stop();
     const start = items.find((i) => i.classList.contains('is-current')) || items[0];
-    show(start.dataset.panel);
+    show(phone.matches ? null : start.dataset.panel);
+    placePanels();
     if (hasGsap && !reduce) {
       gsap.fromTo(menu, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power2.out' });
       gsap.fromTo(menu.querySelectorAll('.site-menu__primary > li'), { yPercent: 60, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.7, stagger: 0.05, ease: 'expo.out', delay: 0.05 });
@@ -79,9 +137,9 @@
   btn.addEventListener('click', () => (isOpen ? close() : open()));
   items.forEach((it) => {
     const key = it.dataset.panel || null;   // direct links (no panel) clear the right side
-    it.addEventListener('mouseenter', () => show(key));
-    it.addEventListener('focus', () => show(key));
-    if (key) it.addEventListener('click', () => show(key));
+    it.addEventListener('mouseenter', () => { if (!phone.matches) show(key); });
+    it.addEventListener('focus', () => { if (!phone.matches) show(key); });
+    if (key) it.addEventListener('click', () => (phone.matches ? toggle(key) : show(key)));
   });
   menu.addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
   document.addEventListener('keydown', (e) => {
