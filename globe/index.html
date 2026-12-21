@@ -254,7 +254,7 @@
     { name: "Cluj-Napoca", lat: 46.77, lon: 23.59, type: "office", region: "emea" },
     { name: "Hong Kong", lat: 22.32, lon: 114.17, type: "hub", office: true, region: "apac", label: "Sales office & operational hub", big: true },
     { name: "Singapore", lat: 1.35, lon: 103.82, type: "hub", region: "apac" },
-    { name: "Shenzhen", lat: 22.54, lon: 114.06, type: "office", region: "apac" },
+    { name: "Shenzhen", lat: 22.54, lon: 114.06, type: "office", region: "apac", nudge: [-12, -12] },   // ~25 km from Hong Kong: drawn just up-left so the two dots sit side by side
     { name: "Shanghai", lat: 31.23, lon: 121.47, type: "office", region: "apac" },
     { name: "Taipei", lat: 25.03, lon: 121.56, type: "office", region: "apac" },
     { name: "Seoul", lat: 37.57, lon: 126.98, type: "office", region: "apac" },
@@ -632,7 +632,7 @@
       camDir.copy(camera.position).sub(tmp).normalize();
       const facing = tmp.clone().normalize().dot(camDir);
       tmp.project(camera);
-      const x = (tmp.x * 0.5 + 0.5) * w, y = (-tmp.y * 0.5 + 0.5) * h;
+      const x = (tmp.x * 0.5 + 0.5) * w + (m.nudge ? m.nudge[0] : 0), y = (-tmp.y * 0.5 + 0.5) * h + (m.nudge ? m.nudge[1] : 0);
       m.el.style.transform = `translate(${x}px, ${y}px)`;
       const outside = zoom > 1.02 && Math.hypot(x - w / 2, y - h / 2) > Math.min(w, h) * 0.46;   // past the lens fade
       m.el.classList.toggle("hidden", facing < 0.08 || outside);
