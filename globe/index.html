@@ -77,11 +77,12 @@
   .marker.both { background: linear-gradient(90deg, var(--red) 50%, var(--blue) 50%); }
   .marker.dim { opacity: 0.35; }
   .marker.hidden, .marker.hidden.dim { opacity: 0; pointer-events: none; }
-  .marker.featured {
+  /* .big: Houston-size split dot without the HQ flag (Hong Kong), drawn above close neighbours like Shenzhen */
+  .marker.featured, .marker.big {
     width: 20px; height: 20px; margin: -10px 0 0 -10px; border-width: 3px; z-index: 2;
     box-shadow: 0 0 0 7px rgba(213, 59, 45, 0.24), 0 0 0 16px rgba(213, 59, 45, 0.10), 0 2px 10px rgba(0, 37, 62, 0.35);
   }
-  .marker.featured.active::after { inset: -22px; border-width: 2px; }
+  .marker.featured.active::after, .marker.big.active::after { inset: -22px; border-width: 2px; }
   .flag {
     position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap;
     background: #192134; color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
@@ -253,7 +254,7 @@
     { name: "Munich", lat: 48.14, lon: 11.58, type: "office", region: "emea" },
     { name: "Berlin", lat: 52.52, lon: 13.40, type: "office", region: "emea" },
     { name: "Cluj-Napoca", lat: 46.77, lon: 23.59, type: "office", region: "emea" },
-    { name: "Hong Kong", lat: 22.32, lon: 114.17, type: "hub", office: true, region: "apac", label: "Sales office & operational hub" },
+    { name: "Hong Kong", lat: 22.32, lon: 114.17, type: "hub", office: true, region: "apac", label: "Sales office & operational hub", big: true },
     { name: "Singapore", lat: 1.35, lon: 103.82, type: "hub", region: "apac" },
     { name: "Shenzhen", lat: 22.54, lon: 114.06, type: "office", region: "apac" },
     { name: "Shanghai", lat: 31.23, lon: 121.47, type: "office", region: "apac" },
@@ -397,7 +398,7 @@
   markerLayer.appendChild(tip);
   const markers = PLACES.map((p, i) => {
     const el = document.createElement("button");
-    el.className = `marker ${isOffice(p) && isHub(p) ? "both" : p.type}${p.featured ? " featured" : ""}`;
+    el.className = `marker ${isOffice(p) && isHub(p) ? "both" : p.type}${p.featured ? " featured" : ""}${p.big ? " big" : ""}`;
     el.type = "button";
     el.setAttribute("aria-label", `${p.name}, ${kindOf(p)}`);
     el.addEventListener("mouseenter", () => showTip(i));
