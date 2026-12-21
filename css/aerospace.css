@@ -555,7 +555,9 @@
   /* ---- hero → overview ---- */
   .ad-stage { display: flex; flex-direction: column; }
   .ad-stage .hero-media { position: relative; inset: auto; order: -1; height: 100svh; min-height: 640px; clip-path: none !important; }
-  .hero-media img { object-position: 72% 50%; }
+  /* centre the aircraft: the photo is 3:2 and covers the hero's height, so the nose
+     (72.9% across the photo) sits at 0.729 x 1.5 x hero height from its left edge */
+  .hero-media img { object-position: calc(50vw - 1.0935 * max(100vh, 640px)) 50%; object-position: calc(50vw - 1.0935 * max(100svh, 640px)) 50%; transform-origin: 50% 33%; }
   .ad-hero { top: calc(max(100svh, 640px) * .62); translate: none; left: 24px; right: 24px; }
   .ad-hero__title { font-size: 40px; line-height: 46px; }
   .ad-stage .canvas { padding: 48px 24px; display: flex; flex-direction: column; gap: 40px; }
