@@ -276,7 +276,7 @@ if (!reduceMotion) {
 lightUp($('#peopleTitle'));
 if (!reduceMotion) {
   gsap.from('.people__text', { autoAlpha: 0, y: 24, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.people', start: 'top 70%' } });
-  gsap.fromTo('#peopleVideo', { clipPath: 'inset(8% 6% 8% 6% round 48px)' }, { clipPath: 'inset(0% 0% 0% 0% round 24px)', ease: 'none',
+  gsap.fromTo('#peopleVideo', { clipPath: 'inset(8% 6% 8% 6% round 48px)' }, { clipPath: `inset(0% 0% 0% 0% round ${window.innerWidth <= 720 ? 16 : 24}px)`, ease: 'none',
     scrollTrigger: { trigger: '#peopleVideo', start: 'top 95%', end: 'center 60%', scrub: 0.6 } });
   gsap.fromTo('.people__poster', { yPercent: -4, scale: 1.08 }, { yPercent: 4, scale: 1, ease: 'none',
     scrollTrigger: { trigger: '#peopleVideo', start: 'top bottom', end: 'bottom top', scrub: true } });
